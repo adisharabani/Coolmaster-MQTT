@@ -2,7 +2,7 @@
 
 coolmaster: 192.168.1.102    # the CoolMasterNet's address (ASCII port 10102)
 # port: 10102
-# poll: 5                    # seconds between `ls` polls
+# poll: 15                   # seconds between polls (default 15)
 # min_temp: 16               # setpoint writes outside this range are ignored
 # max_temp: 32
 

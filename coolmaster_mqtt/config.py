@@ -5,7 +5,7 @@ YAML shape:
 
     coolmaster: 192.168.1.102
     port: 10102              # optional
-    poll: 5                  # seconds between `ls` polls (optional)
+    poll: 15                 # seconds between polls (optional, default 15)
     min_temp: 16             # setpoint writes outside this range are ignored (optional)
     max_temp: 32
     mqtt:
@@ -57,7 +57,7 @@ class Config:
     coolmaster: str
     mqtt: MqttConfig
     port: int = 10102
-    poll: float = 5.0
+    poll: float = 15.0
     min_temp: float = 16
     max_temp: float = 32
     units: list[Unit] = field(default_factory=list)
@@ -91,7 +91,7 @@ def parse_config(data: dict) -> Config:
     dupes = sorted({i for i in ids if ids.count(i) > 1})
     if dupes:
         raise ConfigError(f"unit ids must be unique; repeated: {', '.join(dupes)}")
-    poll = float(data.get("poll", 5))
+    poll = float(data.get("poll", 15))
     if poll < 1:
         raise ConfigError("poll must be at least 1 second")
     return Config(coolmaster=_str(data["coolmaster"]), port=int(data.get("port", 10102)), poll=poll,

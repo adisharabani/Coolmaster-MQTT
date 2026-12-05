@@ -26,7 +26,7 @@ Under the configured prefix (default `coolmaster`); `<uid>` is the CoolMaster's 
 | `coolmaster/$structure` | JSON catalog: the units (with names, if configured), modes, fan speeds, setpoint range | yes |
 
 Write a value by publishing to the attribute's topic plus `/set`, e.g. `coolmaster/L1.001/setpoint/set`
-→ `23`. The CoolMaster doesn't push changes, so the service polls `ls2` (tenths of a degree; every 5 s by default),
+→ `23`. The CoolMaster doesn't push changes, so the service polls `ls2` (tenths of a degree; every 15 s by default, `poll:` in the config),
 publishes only what changed, and polls again right after a write — what's published is always what
 the CoolMaster reports. `$status` turns `offline` after three failed polls in a row.
 
