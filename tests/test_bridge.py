@@ -64,4 +64,4 @@ def test_config_validation():
     with pytest.raises(ConfigError):
         parse_config({"coolmaster": "cm", "units": ["L1.001", "L1.001"]})
     cfg = parse_config({"coolmaster": "cm", "mqtt": {"prefix": "ac/"}, "units": ["L1.001"]})
-    assert cfg.mqtt.prefix == "ac" and cfg.port == 10102 and cfg.poll == 5 and cfg.units[0].id == "L1.001"
+    assert cfg.mqtt.prefix == "ac" and cfg.port == 10102 and cfg.poll == 15 and cfg.units[0].id == "L1.001"
