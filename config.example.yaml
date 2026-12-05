@@ -1,0 +1,21 @@
+# coolmaster-mqtt configuration.
+
+coolmaster: 192.168.1.102    # the CoolMasterNet's address (ASCII port 10102)
+# port: 10102
+# poll: 5                    # seconds between `ls` polls
+# min_temp: 16               # setpoint writes outside this range are ignored
+# max_temp: 32
+
+mqtt:
+  host: 127.0.0.1
+  port: 1883
+  prefix: coolmaster         # topic root: coolmaster/<uid>/<attribute>, coolmaster/$status
+  # username: ...            # optional, if the broker requires auth
+  # password: ...
+  # client_id: coolmaster-mqtt
+
+# units: optional. Leave out to follow every unit the CoolMaster reports. Names only go into the
+# coolmaster/$structure catalog.
+# units:
+#   - { id: L1.001, name: Amit AC }
+#   - { id: L1.002, name: Kitchen AC }

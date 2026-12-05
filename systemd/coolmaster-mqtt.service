@@ -1,0 +1,17 @@
+# Installed by infra/install.sh to /etc/systemd/system/coolmaster-mqtt.service.
+[Unit]
+Description=CoolMasterNet (CoolAutomation) to MQTT bridge
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/opt/coolmaster-mqtt/venv/bin/python -m coolmaster_mqtt -c /etc/coolmaster-mqtt.yaml
+WorkingDirectory=/opt/coolmaster-mqtt/app
+Restart=always
+RestartSec=5
+User=coolmaster-mqtt
+Group=coolmaster-mqtt
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "coolmaster-mqtt"
+version = "0.1.0"
+description = "Bridge a CoolMasterNet (CoolAutomation) AC gateway to MQTT."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["aiomqtt>=2", "PyYAML>=6"]
+
+[project.scripts]
+coolmaster-mqtt = "coolmaster_mqtt.__main__:main"
+
+[tool.setuptools]
+packages = ["coolmaster_mqtt"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
