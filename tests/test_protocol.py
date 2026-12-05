@@ -2,8 +2,8 @@ import pytest
 
 from coolmaster_mqtt import protocol as p
 
-# a real `ls` reply (with the connect prompt and the final OK)
-LS_REPLY = (">L1.001 OFF 21C 20C High Cool OK   # 0\r\n"
+# a real `ls2` reply (with the connect prompt and the final OK)
+LS_REPLY = (">L1.001 OFF 21.0C 19.9C High Cool OK   # 0\r\n"
             "L1.002 ON 22.5C 21C Low  Heat OK   - 1\r\n"
             "L1.003 OFF 18C 22C VLow Dry  E5   # 0\r\n"
             "OK\r\n>")
@@ -26,7 +26,7 @@ def test_response_lines_and_errors():
 
 def test_parse_ls():
     units = p.parse_ls(p.response_lines(LS_REPLY))
-    assert units["L1.001"] == {"power": "off", "mode": "cool", "setpoint": "21", "temperature": "20",
+    assert units["L1.001"] == {"power": "off", "mode": "cool", "setpoint": "21", "temperature": "19.9",
                                "fan": "high", "fault": "OK", "filter": "1", "demand": "0"}
     assert units["L1.002"]["power"] == "on" and units["L1.002"]["setpoint"] == "22.5"
     assert units["L1.002"]["filter"] == "0" and units["L1.002"]["demand"] == "1"

@@ -6,8 +6,8 @@ Protocol reference:
   on connect the CoolMaster prints a ">" prompt; each command is a line, and its reply ends with a
   line "OK" (or "Unknown command" / "Error ...") followed by a new ">" prompt.
 
-  ls                    one line per indoor unit:
-                        L1.001 OFF 21C 20C High Cool OK   # 0
+  ls2                   one line per indoor unit (`ls` is the same in whole degrees):
+                        L1.001 OFF 21.0C 19.9C High Cool OK   # 0
                         uid, power, setpoint, room temperature, fan, mode, fault code ("OK" when
                         none), filter ("#" = needs cleaning, "-" = fine), demand (0/1)
   on <uid> / off <uid>  power
@@ -15,7 +15,7 @@ Protocol reference:
   temp <uid> <t>        setpoint
   fspeed <uid> l|m|h|t|a|v       fan speed (low, med, high, top, auto, very low)
 
-The CoolMaster never pushes changes on this port, so the bridge polls `ls`.
+The CoolMaster never pushes changes on this port, so the bridge polls `ls2`.
 """
 
 from __future__ import annotations

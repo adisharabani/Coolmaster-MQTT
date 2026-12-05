@@ -26,7 +26,7 @@ Under the configured prefix (default `coolmaster`); `<uid>` is the CoolMaster's 
 | `coolmaster/$structure` | JSON catalog: the units (with names, if configured), modes, fan speeds, setpoint range | yes |
 
 Write a value by publishing to the attribute's topic plus `/set`, e.g. `coolmaster/L1.001/setpoint/set`
-→ `23`. The CoolMaster doesn't push changes, so the service polls `ls` (every 5 s by default),
+→ `23`. The CoolMaster doesn't push changes, so the service polls `ls2` (tenths of a degree; every 5 s by default),
 publishes only what changed, and polls again right after a write — what's published is always what
 the CoolMaster reports. `$status` turns `offline` after three failed polls in a row.
 
@@ -54,5 +54,5 @@ pip install -r requirements.txt pytest
 pytest -q
 ```
 
-The `ls` parsing, reply handling, command building and MQTT topic mapping are unit-tested without a
+The `ls2` parsing, reply handling, command building and MQTT topic mapping are unit-tested without a
 CoolMaster or a broker.

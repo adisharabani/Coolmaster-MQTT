@@ -36,4 +36,4 @@ class CoolMaster:
         return protocol.response_lines(out.decode(errors="replace"))
 
     async def ls(self) -> dict[str, dict[str, str]]:
-        return protocol.parse_ls(await self.command("ls"))
+        return protocol.parse_ls(await self.command("ls2"))   # ls2: tenths of a degree
