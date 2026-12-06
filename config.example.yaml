@@ -14,8 +14,13 @@ mqtt:
   # password: ...
   # client_id: coolmaster-mqtt
 
-# units: optional. Leave out to follow every unit the CoolMaster reports. Names only go into the
-# coolmaster/$structure catalog.
+# names: optional. What each unit is called (the CoolMaster only knows unit numbers). Published
+# retained on coolmaster/<unit>/$config as {"name": ...}, and in coolmaster/$structure.
+# names:
+#   L1.001: Amit
+#   L1.002: Kitchen
+
+# units: optional. Leave out to follow every unit the CoolMaster reports; with it, only these.
 # units:
-#   - { id: L1.001, name: Amit AC }
-#   - { id: L1.002, name: Kitchen AC }
+#   - L1.001
+#   - L1.002

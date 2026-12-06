@@ -10,6 +10,8 @@ topic to write, a retained `$status` with a last-will, and a retained `$structur
     coolmaster/<uid>/fault          "OK", or the unit's fault code        (retained)
     coolmaster/<uid>/filter         "1" when the filter needs cleaning    (retained)
     coolmaster/<uid>/demand         "1" while the unit is calling         (retained)
+    coolmaster/<uid>/$config        JSON {"name": "Kitchen"}: the unit's name from this service's
+                                    config (retained; absent for a unit without a name)
     coolmaster/$status              "online" / "offline"                  (retained, last-will)
     coolmaster/$structure           JSON: the units, their names and attributes (retained)
 
@@ -17,7 +19,10 @@ The CoolMaster doesn't push changes, so the bridge polls `ls` and publishes only
 write it polls again at once, so what's published is always what the CoolMaster reports. `$status`
 goes offline only after several polls in a row fail (a single busy moment isn't an outage).
 
-The mapping (changes, set_commands, structure) is pure so it can be tested on its own.
+The CoolMaster only knows unit numbers; names come from the config (`names:`). A `$config` left on the
+broker for a unit that no longer has that name is corrected or cleared when the bridge connects.
+
+The mapping (changes, set_commands, structure, unit_config) is pure so it can be tested on its own.
 """
 
 from __future__ import annotations
@@ -50,7 +55,24 @@ class Bridge:
 
     # ------------------------------------------------------------------ pure mapping
     def follows(self, uid: str) -> bool:
-        return not self.cfg.units or uid in self.cfg.names
+        return not self.cfg.units or uid in self.cfg.followed
+
+    def unit_config(self, uid: str) -> str:
+        """What `<prefix>/<uid>/$config` should hold: the unit's name as JSON, or "" (no message)."""
+        name = self.cfg.names.get(uid) if self.follows(uid) else None
+        return json.dumps({"name": name}, ensure_ascii=False) if name else ""
+
+    def config_fix(self, topic: str, payload: str) -> tuple[str, str] | None:
+        """A `<prefix>/<uid>/$config` on the broker that isn't what the config says → the (topic,
+        payload) that puts it right ("" clears it). None when it's right, or not such a topic."""
+        head, tail = self.prefix + "/", "/" + protocol.CONFIG
+        if not topic.startswith(head) or not topic.endswith(tail):
+            return None
+        uid = topic[len(head):-len(tail)]
+        if "/" in uid:
+            return None
+        want = self.unit_config(uid)
+        return None if payload == want else (topic, want)
 
     def changes(self, units: dict[str, dict[str, str]]) -> list[tuple[str, str]]:
         """New `ls` state → the (topic, payload) messages for whatever differs from what's published."""
@@ -111,10 +133,18 @@ class Bridge:
             log.info("connected to broker %s:%d (prefix %s)", m.host, m.port, self.prefix)
             self.published = {}            # a new session republishes everything
             await client.subscribe(f"{self.prefix}/+/+/set", qos=1)
+            await client.subscribe(f"{self.prefix}/+/{protocol.CONFIG}", qos=1)   # names left from before
             tasks = [asyncio.create_task(self._poller(client)), asyncio.create_task(self._writer())]
             try:
                 async for msg in client.messages:
                     payload = msg.payload.decode(errors="replace") if isinstance(msg.payload, (bytes, bytearray)) else str(msg.payload or "")
+                    fix = self.config_fix(str(msg.topic), payload)
+                    if fix:
+                        await client.publish(fix[0], fix[1], qos=1, retain=True)
+                        log.info("%s %s", "corrected" if fix[1] else "cleared", fix[0])
+                        continue
+                    if str(msg.topic).endswith("/" + protocol.CONFIG):
+                        continue
                     commands = self.set_commands(str(msg.topic), payload)
                     if commands:
                         self._writes.put_nowait(commands)
@@ -133,6 +163,10 @@ class Bridge:
                 if set(units) != known:
                     known = set(units)
                     await client.publish(self.structure_topic, self.structure(known), qos=1, retain=True)
+                    for uid in sorted(known):
+                        if self.unit_config(uid):
+                            await client.publish(f"{self.prefix}/{uid}/{protocol.CONFIG}", self.unit_config(uid),
+                                                 qos=1, retain=True)
                     log.info("CoolMaster reports %d unit(s)", len(known))
                 for topic, payload in self.changes(units):
                     await client.publish(topic, payload, qos=1, retain=True)

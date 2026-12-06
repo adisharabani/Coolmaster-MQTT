@@ -22,6 +22,7 @@ Under the configured prefix (default `coolmaster`); `<uid>` is the CoolMaster's 
 | `coolmaster/<uid>/fault` | `OK`, or the unit's fault code | yes |
 | `coolmaster/<uid>/filter` | `1` when the filter needs cleaning | yes |
 | `coolmaster/<uid>/demand` | `1` while the unit is calling | yes |
+| `coolmaster/<uid>/$config` | JSON `{"name": "Kitchen"}`: the unit's name from the config (absent for a unit without one) | yes |
 | `coolmaster/$status` | `online` / `offline` (also the MQTT last-will) | yes |
 | `coolmaster/$structure` | JSON catalog: the units (with names, if configured), modes, fan speeds, setpoint range | yes |
 
@@ -33,8 +34,12 @@ the CoolMaster reports. `$status` turns `offline` after three failed polls in a 
 ## Configure
 
 Copy `config.example.yaml`. Only `coolmaster` (its address) is required. Without a `units` list every
-unit the CoolMaster reports is followed; with one, only those units, and their names go into
-`$structure`.
+unit the CoolMaster reports is followed; with one, only those units.
+
+The CoolMaster only knows unit numbers (its own `props` name table is usually empty), so names are
+set here, under `names:` (`L1.001: Kitchen`). Each is published on `coolmaster/<uid>/$config` and in
+`$structure`; change the config and restart the service, and a name that was removed is cleared from
+the broker.
 
 ## Run
 

@@ -65,3 +65,26 @@ def test_config_validation():
         parse_config({"coolmaster": "cm", "units": ["L1.001", "L1.001"]})
     cfg = parse_config({"coolmaster": "cm", "mqtt": {"prefix": "ac/"}, "units": ["L1.001"]})
     assert cfg.mqtt.prefix == "ac" and cfg.port == 10102 and cfg.poll == 15 and cfg.units[0].id == "L1.001"
+
+
+def test_names_from_config_on_each_units_config_topic():
+    b = _bridge(names={"L1.001": "Dining room", "L1.002": " Kitchen ", "L1.009": ""})
+    assert b.cfg.names == {"L1.001": "Dining room", "L1.002": "Kitchen"}
+    assert json.loads(b.unit_config("L1.001")) == {"name": "Dining room"} and b.unit_config("L1.003") == ""
+    assert b.follows("L1.003")                                   # names alone don't limit what's followed
+    s = json.loads(b.structure({"L1.001", "L1.003"}))
+    assert s["units"][0]["name"] == "Dining room" and "name" not in s["units"][1]
+    # what's on the broker from before: right → left alone; wrong → corrected; no name any more → cleared
+    assert b.config_fix("coolmaster/L1.001/$config", '{"name": "Dining room"}') is None
+    assert b.config_fix("coolmaster/L1.001/$config", '{"name": "Old"}') == ("coolmaster/L1.001/$config", '{"name": "Dining room"}')
+    assert b.config_fix("coolmaster/L1.003/$config", '{"name": "Gone"}') == ("coolmaster/L1.003/$config", "")
+    assert b.config_fix("coolmaster/L1.003/$config", "") is None
+    assert b.config_fix("coolmaster/L1.001/power", "on") is None and b.config_fix("other/L1.001/$config", "x") is None
+    assert b.set_commands("coolmaster/L1.001/$config/set", "x") == []
+    # a name in units: wins, and a unit that isn't followed has no $config
+    b = _bridge(units=[{"id": "L1.002", "name": "Kitchen AC"}, "L1.004"], names={"L1.002": "Kitchen", "L1.001": "Dining", "L1.004": "Roni"})
+    assert b.cfg.names["L1.002"] == "Kitchen AC" and json.loads(b.unit_config("L1.004")) == {"name": "Roni"}
+    assert b.unit_config("L1.001") == "" and b.follows("L1.004") and not b.follows("L1.001")
+    for bad in ({"names": ["L1.001"]}, {"names": {"kitchen": "Kitchen"}}):
+        with pytest.raises(ConfigError):
+            parse_config({"coolmaster": "cm", **bad})

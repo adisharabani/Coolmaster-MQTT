@@ -15,11 +15,16 @@ YAML shape:
       username: ...          # optional
       password: ...          # optional
       client_id: coolmaster-mqtt
+    names:                   # optional: what each unit is called
+      L1.001: Amit
+      L1.002: Kitchen
     units:                   # optional: leave out to follow every unit `ls` reports
-      - { id: L1.001, name: Amit AC }
+      - L1.001
+      - { id: L1.002, name: Kitchen }   # a name can be given here too
 
-A unit's name only goes into the $structure catalog. When `units` is given, only those units are
-followed.
+The CoolMaster only knows unit numbers, so names live here. A unit's name is published retained on
+<prefix>/<uid>/$config ({"name": ...}) and in the $structure catalog. When `units` is given, only
+those units are followed; `names` alone doesn't limit anything.
 """
 
 from __future__ import annotations
@@ -61,10 +66,17 @@ class Config:
     min_temp: float = 16
     max_temp: float = 32
     units: list[Unit] = field(default_factory=list)
+    unit_names: dict[str, str] = field(default_factory=dict)   # the `names:` section
 
     @property
     def names(self) -> dict[str, str]:
-        return {u.id: u.name for u in self.units}
+        """uid → name, for the units that have one (`names:`, or a name in `units:`, which wins)."""
+        return {**self.unit_names, **{u.id: u.name for u in self.units if u.name}}
+
+    @property
+    def followed(self) -> set[str]:
+        """The units to follow; empty = every unit the CoolMaster reports."""
+        return {u.id for u in self.units}
 
 
 def _str(v) -> str:
@@ -91,12 +103,21 @@ def parse_config(data: dict) -> Config:
     dupes = sorted({i for i in ids if ids.count(i) > 1})
     if dupes:
         raise ConfigError(f"unit ids must be unique; repeated: {', '.join(dupes)}")
+    names = data.get("names") or {}
+    if not isinstance(names, dict):
+        raise ConfigError("names must be a mapping of unit id to name (L1.001: Kitchen)")
+    unit_names = {}
+    for uid, name in names.items():
+        if not UID_RE.match(_str(uid)):
+            raise ConfigError(f"unit id must look like L1.001 (got {uid!r} in names)")
+        if name is not None and _str(name):
+            unit_names[_str(uid)] = _str(name)
     poll = float(data.get("poll", 15))
     if poll < 1:
         raise ConfigError("poll must be at least 1 second")
     return Config(coolmaster=_str(data["coolmaster"]), port=int(data.get("port", 10102)), poll=poll,
                   min_temp=float(data.get("min_temp", 16)), max_temp=float(data.get("max_temp", 32)),
-                  mqtt=mqtt, units=units)
+                  mqtt=mqtt, units=units, unit_names=unit_names)
 
 
 def load_config(path: str | Path) -> Config:

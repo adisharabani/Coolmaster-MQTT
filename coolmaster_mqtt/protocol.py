@@ -24,6 +24,7 @@ import re
 
 STATUS = "$status"        # retained <prefix>/$status: "online" / "offline"
 STRUCTURE = "$structure"  # retained <prefix>/$structure: JSON catalog of the units
+CONFIG = "$config"        # retained <prefix>/<uid>/$config: JSON {"name": ...}, for a unit named in the config
 
 UID_RE = re.compile(r"^L\d\.\d{3}$")
 LS_RE = re.compile(
